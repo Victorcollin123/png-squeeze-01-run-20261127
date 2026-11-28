@@ -1,1 +1,1 @@
-Build the v2 polish of the png-squeeze-01-run-20261127 entry ($100 PNG squeeze). Squeeze more bytes than v1, with wider test coverage and faster runtime. Prove it with the kit's own practice/scoring run (must beat v1's 705,453 and keep output valid) and report the new score plus runtime.
+Yes, continue the PNG squeeze v2 polish
