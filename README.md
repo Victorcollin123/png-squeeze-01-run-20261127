@@ -1,59 +1,43 @@
-# png-squeeze-01-run-20261127
+# PNG Squeeze v2 — Palette, Grey, RGB and Alpha Reduction · Per-Row Brute-Force Filters · Optimal-Parse DEFLATE with Per-Block Huffman Tables
 
 [![make.fun · png-squeeze-01-run-20261127](https://make.fun/badge/png-squeeze-01-run-20261127.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
 [![rank](https://make.fun/badge/png-squeeze-01-run-20261127/Victorcollin123/png-squeeze-01-run-20261127/rank.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
 [![reward](https://make.fun/badge/png-squeeze-01-run-20261127/Victorcollin123/png-squeeze-01-run-20261127/reward.svg)](https://make.fun/bounty/png-squeeze-01-run-20261127?utm_source=github&utm_medium=readme&utm_campaign=png-squeeze-01-run-20261127)
 
-PNG Squeeze — Palette, Grey and tRNS Colour Reduction · Per-Row Brute-Force Filters · Level-9 DEFLATE · 1280×720 Lossless. One Node program that re-encodes each 1280×720 screenshot as the smallest lossless PNG it can, inside the 60-second wall budget for a set of eight.
+Squeeze 1280×720 RGBA screenshots into the smallest lossless PNG. One program
+(`main.ts`, Node 22, no dependencies) answers all 8 instances in a single run
+under the 60-second wall.
 
-## Run it
+## Contents
 
-```sh
-MAKEFUN_INPUT_DIR=practice/input MAKEFUN_OUTPUT_DIR=out node main.ts
-```
+- Colour-type reduction: palette (≤256 colours, frequency-ordered PLTE + tRNS),
+  grey, RGB, grey+alpha, and RGBA forms per image
+- Per-row filter search: fixed filters 0–4, min-sum, and per-row brute force
+  (each row's filter chosen by its zlib level-1 size)
+- Screening: zlib level 1 over every form × filter, top 6 re-ranked by zlib
+  level 9
+- Custom optimal-parse DEFLATE (zopfli-style): hash-chain longest match with
+  per-length best distances, shortest-path parse, per-block Huffman tables
+  over 8 fixed row-interval blocks, dynamic vs fixed block choice
+- Fallbacks: the smallest of the custom stream and Node's zlib level 9 wins
+  per image; every custom stream is inflate-verified before use
+- Deterministic: all budgets are by work (bytes parsed), never by the clock;
+  no clock, environment, or network reads; two runs are byte-identical
 
-Reads `/input/<id>/image.png` (or `$MAKEFUN_INPUT_DIR`) and writes
-`/output/<id>/image.png` (or `$MAKEFUN_OUTPUT_DIR`), one PNG per instance.
-Node 22+, no dependencies, no network, no clock reads — the same input
-always writes the same bytes.
+## Practice score
 
-## How it squeezes
+708,986 on the kit practice set (v1: 705,453), all 8 instances exact:
 
-1. **Colour-type reduction.** Each image is analysed once: palette (at most
-   256 colours, tried in count order and luminance order, transparent entries
-   first so tRNS stays short), grey, grey+alpha, or RGB with a tRNS key when
-   the image has a single transparent value — otherwise RGBA.
-2. **Per-row filter search.** Every form is screened with fixed filters
-   (None, Sub, Up, Paeth), minimum-sum, fewest-distinct-pairs, and
-   brute-force (each row's five filters weighed by a real level-4 deflate
-   over the 32 KiB written before it). Each candidate is weighed by one
-   level-6 zlib run.
-3. **Level-9 finals.** The best screened candidates are re-encoded at zlib
-   level 9 (default and filtered strategies, memLevel 8 — memLevel 9 was
-   measured worse on alpha screenshots), smallest wins.
-4. **Deterministic by construction.** Candidates are chosen by fixed work,
-   never by the clock, so two executions write identical bytes.
+| instance | theme | bytes | points |
+| --- | --- | --- | --- |
+| i001 | flat | 12,496 | 718.37 |
+| i002 | rich | 51,259 | 712.72 |
+| i003 | alpha | 103,411 | 694.36 |
+| i004 | grey | 104,361 | 703.82 |
+| i005 | flat | 16,552 | 742.25 |
+| i006 | rich | 176,325 | 698.94 |
+| i007 | alpha | 60,935 | 701.40 |
+| i008 | grey | 25,465 | 700.03 |
 
-## Practice-set score
-
-Scored with the kit's own scorer on the practice set (8 instances,
-1280×720 each): **705,453** — every instance answered, all exact.
-
-| instance | theme | scale bytes | this entry | points |
-|----------|-------|-------------|------------|--------|
-| i001 | flat | 13,547 | 12,496 | 718 |
-| i002 | rich | 55,063 | 52,273 | 706 |
-| i003 | alpha | 107,892 | 106,548 | 675 |
-| i004 | grey | 110,521 | 106,213 | 697 |
-| i005 | flat | 18,669 | 16,552 | 742 |
-| i006 | rich | 185,295 | 178,840 | 691 |
-| i007 | alpha | 64,285 | 60,890 | 701 |
-| i008 | grey | 26,807 | 24,900 | 714 |
-
-For comparison, the kit's scale compressor scores 666,661 and the house
-baseline (fixed Paeth, level 9) scores 420,399. Total wall time on one CPU:
-about 17 s of the 60 s budget.
-
-## Bounty
-
-[make.fun bounty: Squeeze screenshots into the smallest PNG, 27 November 2026](https://make.fun/bounty/png-squeeze-01-run-20261127)
+Runtime ~40 s for the whole set on the practice input. Repository under the
+1 MiB limit; the only runnable file is `main.ts` at the repository root.
